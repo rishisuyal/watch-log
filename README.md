@@ -20,6 +20,7 @@ Watch Log is a comprehensive log management system designed to facilitate seamle
 ```sh
 git clone https://github.com/rishisuyal/watch-log.git
 cd watch-log
+sudo chmod -R 777 *
 ```
 
 **Step 2:** Configure Environment Variables
