@@ -42,8 +42,10 @@ services:
       - "10.0.0.196:5010:5000"
     depends_on:
       - kafka
+      - elastic
     environment:
       KAFKA_BOOTSTRAP_SERVERS: "10.0.0.196:9092"
+      ELASTIC_CONN: "http://elastic:9200"
     restart: always
 
   postgres:

@@ -1,75 +1,63 @@
 from datetime import datetime
-import uuid
 from airflow import DAG
 from airflow.providers.apache.kafka.sensors.kafka import AwaitMessageSensor
-# from airflow.operators.trigger_dagrun import TriggerDagRunOperator
-from airflow.providers.apache.kafka.operators.consume import ConsumeFromTopicOperator
 from elasticsearch import Elasticsearch
-# from airflow.providers.elasticsearch.hooks.elasticsearch import ElasticsearchPythonHook
 import json
+import os
+import time
 
+class ElasticSearchSingleton:
+    _instance = None
 
-# def read_from_kafka(message):
+    def __new__(cls, *args, **kwargs):
+        if not cls._instance:
+            cls._instance = super(ElasticSearchSingleton, cls).__new__(cls, *args, **kwargs)
+            cls._instance.connection = cls._create_elastic_connection()
+        return cls._instance
 
-#     print("consuming topics...")
-
-#     message_details = json.loads(message.value())
-#     # message_subject = message_details["subject"] 
-
-#     print(f"message subject is: {message_details}")
-#     # es_hosts = ["http://localhost:9200"]
-#     es_hook = Elasticsearch("http://localhost:9200/")
-#     ret = es_hook.index(index="test-index", document=message_details)
-#     print(f'returned......',ret)
-
-
-# with DAG(
-#     start_date=datetime(2024, 7, 10),
-#     dag_id='kafka_to_elastic',
-#     schedule="* * * * *",
-#     catchup=False,
-#     render_template_as_native_obj=True
-# ) as dag:
-#     consume = ConsumeFromTopicOperator(
-#         kafka_config_id="kafka_default",
-#         task_id="consume_from_topic",
-#         topics=["test"],
-#         apply_function=read_from_kafka,
-#         poll_timeout=20,
-#         max_messages=200,
-#         max_batch_size=200,
-#     )
-#     consume
-
-
-# def send_to_elasticsearch(index_val,id_val,text_val):
-#     es_hook = ElasticsearchPythonHook(hosts=["localhost:9200"]).get_conn()
-#     doc = {
-#     'author': 'vivek',
-#     'text': text_val,
-#     'timestamp': datetime.now(),
-#     }
-#     resp = es_hook.index(index=index_val, id=id_val, document=doc)
-#     print(resp)
+    @staticmethod
+    def _create_elastic_connection():
+        try:
+            es = Elasticsearch(
+                [os.environ.get('ELASTIC_CONN')],
+                verify_certs=False,
+                ssl_show_warn=False,
+                request_timeout=30
+            )
+            while not es.ping():
+                time.sleep(5)
+                print("Ping Failed")
+            else:
+                print("Connected to Elasticsearch")
+                return es
+        except Exception as e:
+            print("Error in Elasticsearch connection: " + str(e))
+            return None
 
 def consume(message):
-    message_details = json.loads(message.value())
+    try:
+        es_singleton = ElasticSearchSingleton()
+        es_hook = es_singleton.connection
+        if es_hook is None:
+            print("Elasticsearch connection is not established.")
+            return
 
-    print(f"message subject is: {message_details}")
-    es_hook = Elasticsearch("http://elastic:9200/")
-    ret = es_hook.index(index="test-index", document=message_details)
-    print(f'returned......',ret)
+        message_details = json.loads(message.value())
+        msg = message_details['message'].split(',')
+        log_time = msg[0].replace(" ", "T")
+        msg = msg[1]
+        log_source = message_details['fields']['log_source']
+        doc = {
+            'log_time': log_time,
+            'message': msg,
+            'log_source': log_source
+        }
+        print(f"Message details: {message_details}")
 
-
-# def event_triggered_function(event, **context):
-#     print('djhaksjhdasjhfjshfsakjf',event)
-#     TriggerDagRunOperator(
-#         trigger_dag_id="first_dag",
-#         task_id=f"triggered_downstream_dag_{uuid.uuid4()}",
-#         wait_for_completion=True,  # wait for downstream DAG completion
-#         poke_interval=5,
-#     ).execute(context)
-#     print('skkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk')
+        ret = es_hook.index(index="logs", document=doc)
+        print(f'Result: {ret}')
+    except Exception as e:
+        print("Error consuming message: " + str(e))
 
 with DAG(
     start_date=datetime(2024, 7, 11),
@@ -77,7 +65,8 @@ with DAG(
     schedule="@continuous",
     max_active_runs=1,
     catchup=False,
-    render_template_as_native_obj=True
+    render_template_as_native_obj=True,
+    is_paused_upon_creation=False
 ) as dag:
     consume_task = AwaitMessageSensor(
         task_id="consume_kafka",
