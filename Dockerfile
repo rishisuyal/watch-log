@@ -10,4 +10,4 @@ USER airflow
 
 RUN pip install --upgrade pip
 
-RUN pip install apache-airflow apache-airflow-providers-apache-kafka elasticsearch confluent-kafka
+RUN pip install apache-airflow apache-airflow-providers-apache-kafka==1.0.0 elasticsearch confluent-kafka==2.1.1

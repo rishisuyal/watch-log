@@ -29,7 +29,7 @@ Ensure that the KAFKA_ADVERTISED_LISTENERS and other necessary environment varia
 Run the following command to build and start the Docker containers:
 
 ```sh
-sudo docker compose up --build -d
+sudo docker compose --env-file .env up  --build -d
 ```
 ### Happy Logging!
 

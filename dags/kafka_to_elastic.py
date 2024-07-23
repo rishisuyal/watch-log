@@ -52,7 +52,7 @@ def consume(message):
             'message': msg,
             'log_source': log_source
         }
-        print(f"Message details: {message_details}")
+        print(f"Message details: {msg}")
 
         ret = es_hook.index(index="logs", document=doc)
         print(f'Result: {ret}')
