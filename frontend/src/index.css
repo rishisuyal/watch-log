@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* Watch-Log design tokens — dark theme, palette validated for the dark surface */
+@theme {
+  --color-page: #0d0d0d;
+  --color-surface: #1a1a19;
+  --color-ink: #ffffff;
+  --color-ink-2: #c3c2b7;
+  --color-ink-3: #898781;
+  --color-hairline: #2c2c2a;
+  --color-baseline: #383835;
+
+  --color-accent: #256abf;
+  --color-accent-hover: #3987e5;
+
+  /* log-source series — fixed slot order (CVD-validated), never reshuffled */
+  --color-series-1: #3987e5;
+  --color-series-2: #199e70;
+  --color-series-3: #c98500;
+  --color-series-4: #008300;
+  --color-series-5: #9085e9;
+  --color-series-6: #e66767;
+  --color-series-7: #d55181;
+  --color-series-8: #d95926;
+
+  /* status — reserved for log levels / stream state, never for a series */
+  --color-status-good: #0ca30c;
+  --color-status-warn: #fab219;
+  --color-status-serious: #ec835a;
+  --color-status-critical: #d03b3b;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-page text-ink font-sans antialiased;
+}
+
+input[type="datetime-local"] {
+  color-scheme: dark;
+}

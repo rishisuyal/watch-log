@@ -1,0 +1,42 @@
+<!-- @dsCard group="Colors" -->
+<title>Watch-Log — Colors</title>
+<style>
+  :root {
+    --page: #0d0d0d; --surface: #1a1a19; --border: rgba(255,255,255,0.10);
+    --ink: #ffffff; --ink-2: #c3c2b7; --ink-3: #898781;
+  }
+  body { background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 24px; }
+  h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); margin: 20px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .sw { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  .chip { height: 44px; border-radius: 6px; margin-bottom: 8px; }
+  .nm { font-size: 13px; font-weight: 600; }
+  .hx { font-size: 12px; color: var(--ink-3); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+<h2>Log-source series (fixed order — CVD-validated)</h2>
+<div class="grid">
+  <div class="sw"><div class="chip" style="background:#3987e5"></div><div class="nm">source-1 · blue</div><div class="hx">#3987e5</div></div>
+  <div class="sw"><div class="chip" style="background:#199e70"></div><div class="nm">source-2 · aqua</div><div class="hx">#199e70</div></div>
+  <div class="sw"><div class="chip" style="background:#c98500"></div><div class="nm">source-3 · yellow</div><div class="hx">#c98500</div></div>
+  <div class="sw"><div class="chip" style="background:#008300"></div><div class="nm">source-4 · green</div><div class="hx">#008300</div></div>
+  <div class="sw"><div class="chip" style="background:#9085e9"></div><div class="nm">source-5 · violet</div><div class="hx">#9085e9</div></div>
+  <div class="sw"><div class="chip" style="background:#e66767"></div><div class="nm">source-6 · red</div><div class="hx">#e66767</div></div>
+  <div class="sw"><div class="chip" style="background:#d55181"></div><div class="nm">source-7 · magenta</div><div class="hx">#d55181</div></div>
+  <div class="sw"><div class="chip" style="background:#d95926"></div><div class="nm">source-8 · orange</div><div class="hx">#d95926</div></div>
+</div>
+<h2>Status (log levels — always icon + label, never color alone)</h2>
+<div class="grid">
+  <div class="sw"><div class="chip" style="background:#0ca30c"></div><div class="nm">good / INFO</div><div class="hx">#0ca30c</div></div>
+  <div class="sw"><div class="chip" style="background:#fab219"></div><div class="nm">warning / WARN</div><div class="hx">#fab219</div></div>
+  <div class="sw"><div class="chip" style="background:#ec835a"></div><div class="nm">serious / DEGRADED</div><div class="hx">#ec835a</div></div>
+  <div class="sw"><div class="chip" style="background:#d03b3b"></div><div class="nm">critical / ERROR</div><div class="hx">#d03b3b</div></div>
+</div>
+<h2>Surfaces &amp; ink</h2>
+<div class="grid">
+  <div class="sw"><div class="chip" style="background:#0d0d0d; border:1px solid var(--border)"></div><div class="nm">page</div><div class="hx">#0d0d0d</div></div>
+  <div class="sw"><div class="chip" style="background:#1a1a19; border:1px solid var(--border)"></div><div class="nm">surface</div><div class="hx">#1a1a19</div></div>
+  <div class="sw"><div class="chip" style="background:#ffffff"></div><div class="nm">ink / primary</div><div class="hx">#ffffff</div></div>
+  <div class="sw"><div class="chip" style="background:#c3c2b7"></div><div class="nm">ink / secondary</div><div class="hx">#c3c2b7</div></div>
+  <div class="sw"><div class="chip" style="background:#898781"></div><div class="nm">ink / muted</div><div class="hx">#898781</div></div>
+  <div class="sw"><div class="chip" style="background:#2c2c2a"></div><div class="nm">hairline / grid</div><div class="hx">#2c2c2a</div></div>
+</div>

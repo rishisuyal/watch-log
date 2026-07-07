@@ -1,0 +1,29 @@
+<!-- @dsCard group="Forms" -->
+<title>Watch-Log — Time-range search</title>
+<style>
+  body { background: #0d0d0d; color: #fff; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 24px; }
+  .bar { background: #1a1a19; border: 1px solid rgba(255,255,255,0.10); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .fields { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 12px; font-weight: 600; color: #898781; text-transform: uppercase; letter-spacing: 0.06em; }
+  input { background: #0d0d0d; border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; color: #fff; font: 13px ui-monospace, Menlo, monospace; height: 32px; padding: 0 10px; color-scheme: dark; }
+  input:focus { outline: none; border-color: #3987e5; box-shadow: 0 0 0 3px rgba(57,135,229,0.25); }
+  .btn { font: 600 13px system-ui, sans-serif; height: 32px; padding: 0 16px; border-radius: 6px; border: none; background: #256abf; color: #fff; cursor: pointer; }
+  .btn:hover { background: #3987e5; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { height: 26px; padding: 0 10px; border-radius: 999px; font: 500 12px system-ui, sans-serif; background: transparent; color: #c3c2b7; border: 1px solid rgba(255,255,255,0.14); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: rgba(57,135,229,0.15); color: #3987e5; border-color: rgba(57,135,229,0.5); }
+</style>
+<div class="bar">
+  <div class="fields">
+    <div class="field"><label for="f">From</label><input id="f" type="datetime-local" value="2026-07-08T13:30"></div>
+    <div class="field"><label for="t">To</label><input id="t" type="datetime-local" value="2026-07-08T14:30"></div>
+    <button class="btn">Search</button>
+  </div>
+  <div class="chips">
+    <button class="chip" aria-pressed="true">Last 15 min</button>
+    <button class="chip">Last 1 hr</button>
+    <button class="chip">Last 24 hr</button>
+    <button class="chip">Last 7 days</button>
+  </div>
+</div>
