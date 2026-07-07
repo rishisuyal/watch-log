@@ -9,7 +9,19 @@ React + Vite + Tailwind CSS (npm package, v4) dashboard for the watch-log backen
 - **Search** — `POST /search` over a time range (from/to or preset chips), results
   rendered in the same log feed.
 
-## Run
+## Run (single command, whole stack)
+
+The frontend is a service in docker-compose — from the repo root:
+
+```sh
+docker compose --env-file .env up --build -d
+```
+
+then open **http://localhost:3000** (nginx serves the built app and proxies
+`/api/*` → flask-app). Flask itself is on host port **5001** (5000 clashes with
+macOS AirPlay).
+
+## Run (dev server, hot reload)
 
 ```sh
 cd frontend
@@ -17,12 +29,8 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-The dev server proxies `/api/*` → `http://localhost:5000` (the Flask app from
-docker-compose), so start the backend first:
-
-```sh
-sudo docker compose --env-file .env up --build -d
-```
+The dev server proxies `/api/*` → `http://localhost:5001`; point it elsewhere
+with `BACKEND_URL=http://host:port npm run dev`.
 
 `npm run build` produces a static bundle in `dist/`.
 
