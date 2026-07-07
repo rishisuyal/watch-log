@@ -74,7 +74,8 @@ and edit the three marked values:
 
 ```yaml
 filebeat.inputs:
-  - type: log
+  - type: filestream                # works on Filebeat 7.14+ (old `log` input is removed in 9.x)
+    id: my-service-logs
     enabled: true
     paths:
       - /var/log/myapp/*.log        # 1. your app's log files

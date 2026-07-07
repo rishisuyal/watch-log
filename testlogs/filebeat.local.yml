@@ -1,0 +1,22 @@
+# Local integration test — Filebeat 9.x (brew) -> watch-log Kafka
+# Run: filebeat -e -c testlogs/filebeat.local.yml
+# (filestream input — Filebeat 9.x mein purana `type: log` remove ho chuka hai)
+
+filebeat.inputs:
+  - type: filestream
+    id: app-local-test
+    enabled: true
+    paths:
+      - /Users/user/personal/watch-log/testlogs/app.log
+    fields:
+      log_source: app-local
+
+output.kafka:
+  # local machine ka LAN IP — kafka isi address pe OUTSIDE listener advertise karta hai
+  hosts: ["192.168.29.254:9093"]
+  topic: "logs"
+  required_acks: 1
+
+# registry/data local rakho taaki system paths ki zaroorat na pade
+path.data: /Users/user/personal/watch-log/testlogs/.filebeat-data
+logging.level: info

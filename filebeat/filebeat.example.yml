@@ -10,7 +10,8 @@
 # (backend pehle comma pe split karta hai: timestamp,message)
 
 filebeat.inputs:
-  - type: log
+  - type: filestream        # Filebeat 7.14+ / 8.x / 9.x (purana `log` input 9.x mein removed)
+    id: my-service-logs
     enabled: true
     paths:
       - /var/log/myapp/*.log
