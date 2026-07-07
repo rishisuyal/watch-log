@@ -1,0 +1,28 @@
+# Filebeat -> watch-log Kafka
+#
+# Yeh file REMOTE machine pe jaati hai (jiske logs stream karne hai),
+# as /etc/filebeat/filebeat.yml. Sirf 3 cheezein badalni hai:
+#   1. paths            -> tumhari log files ka path
+#   2. fields.log_source -> dashboard mein is source ka naam (badge/filter)
+#   3. output.kafka.hosts -> watch-log host ka IP (.env ke HOST_NAME wala)
+#
+# Log line ka format hona chahiye:  YYYY-MM-DD HH:MM:SS,message text
+# (backend pehle comma pe split karta hai: timestamp,message)
+
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/myapp/*.log
+    fields:
+      log_source: my-service
+
+output.kafka:
+  # watch-log host ka IP + Kafka ka OUTSIDE listener port (9093)
+  hosts: ["192.168.29.254:9093"]
+  topic: "logs"
+  partition.round_robin:
+    reachable_only: true
+  required_acks: 1
+  compression: gzip
+  max_message_bytes: 1000000

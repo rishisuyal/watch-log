@@ -8,7 +8,7 @@ Watch Log is a comprehensive log management system designed to facilitate seamle
 
 * **Elasticsearch Integration:** Store and analyze logs using Elasticsearch.
 
-* **User-friendly Interface:** Access and manage logs via a Flask-based web application.
+* **User-friendly Interface:** React dashboard (live SSE feed + time-range search) backed by a FastAPI service.
 
 ## Prerequisites
 - Docker and Docker Compose installed on your system.
@@ -30,8 +30,67 @@ Ensure that the KAFKA_ADVERTISED_LISTENERS and other necessary environment varia
 Run the following command to build and start the Docker containers:
 
 ```sh
-sudo docker compose --env-file .env up  --build -d
+docker compose --env-file .env up --build -d
 ```
+
+**Step 4:** Open the apps
+
+| What | URL |
+|---|---|
+| Dashboard (React frontend) | http://localhost:3000 |
+| API (FastAPI) + docs | http://localhost:5001 · http://localhost:5001/docs |
+| Airflow UI | http://localhost:8080 (admin / admin) |
+| Elasticsearch | http://localhost:9400 |
+
+## Streaming logs from a remote machine (Filebeat)
+
+Filebeat runs on the **remote machine** whose logs you want to stream — it ships
+log lines to this stack's Kafka. A ready-to-edit config lives at
+[`filebeat/filebeat.example.yml`](filebeat/filebeat.example.yml).
+
+**Before anything:** set `HOST_NAME` in `.env` (on the watch-log machine) to that
+machine's LAN IP and restart the stack — Kafka advertises `HOST_NAME:9093` to
+remote producers. Port `9093` must be reachable from the remote machine.
+
+**Step 1:** Install Filebeat on the remote machine (7.17.x matches this stack's
+Elasticsearch):
+
+```sh
+# Debian/Ubuntu
+curl -L -O https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-7.17.22-amd64.deb
+sudo dpkg -i filebeat-7.17.22-amd64.deb
+
+# RHEL/CentOS
+curl -L -O https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-7.17.22-x86_64.rpm
+sudo rpm -vi filebeat-7.17.22-x86_64.rpm
+
+# macOS
+brew install filebeat
+```
+
+**Step 2:** Copy the example config and edit the three marked values
+(`paths`, `fields.log_source`, `output.kafka.hosts`):
+
+```sh
+sudo cp filebeat/filebeat.example.yml /etc/filebeat/filebeat.yml
+sudo nano /etc/filebeat/filebeat.yml
+```
+
+Log lines must start with a timestamp followed by a comma —
+`YYYY-MM-DD HH:MM:SS,your message here` — the backend splits on the first comma.
+
+**Step 3:** Test and start:
+
+```sh
+sudo filebeat test config          # config valid?
+sudo filebeat test output          # Kafka reachable?
+sudo systemctl enable --now filebeat   # start as a service (Linux)
+# ya foreground mein debug ke liye: sudo filebeat -e
+```
+
+Naye events dashboard ke **Live** tab mein turant dikhenge; Airflow DAG unhe
+Elasticsearch mein save karta hai, toh **Search** tab mein bhi mil jayenge.
+
 ### Happy Logging!
 
 ## Architecture
