@@ -45,7 +45,7 @@ export default function LiveView({ stream }) {
         follow
         emptyTitle={status === 'disconnected' ? 'Stream disconnected' : 'Waiting for logs…'}
         emptyHint={status === 'disconnected'
-          ? 'Backend se connection nahi bana — check that the Flask app is up on :5000.'
+          ? 'Backend se connection nahi bana — check that the FastAPI app is up on :5001.'
           : 'Filebeat → Kafka se jaise hi events aayenge, yahan live dikhenge.'}
       />
     </div>

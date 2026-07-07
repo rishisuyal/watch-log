@@ -1,5 +1,5 @@
 # Watch-Log
-Watch Log is a comprehensive log management system designed to facilitate seamless log streaming, processing, and visualization. Built with a microservices architecture, it leverages Docker, Kafka, Flask, and Elasticsearch to deliver a robust solution for monitoring and managing application logs.
+Watch Log is a comprehensive log management system designed to facilitate seamless log streaming, processing, and visualization. Built with a microservices architecture, it leverages Docker, Kafka, FastAPI, and Elasticsearch to deliver a robust solution for monitoring and managing application logs.
 
 ## Features
 * **Real-time Log Streaming:** Stream logs from various sources using Filebeat and Kafka.
@@ -113,13 +113,13 @@ graph TD;
         B1[Filebeat] --> |Sending Logs| C[Kafka Producer]
         B2[Filebeat] --> |Sending Logs| C[Kafka Producer]
         B3[Filebeat] --> |Sending Logs| C[Kafka Producer]
-    C[Kafka Producer] <--> | Consuming Logs | D[Flask App]
-    subgraph Flask App
-       D[Flask App] 
+    C[Kafka Producer] <--> | Consuming Logs | D[FastAPI App]
+    subgraph FastAPI App
+       D[FastAPI App] 
     end
     C[Kafka Producer] <--> | Consuming Logs | E[Airflow]
     E[Airflow] --> | Saving Logs | F[Elastic Search]
     end
-    D[Flask App] <--> | Streaming Live Logs/Old Logs| G[User]
-    D[Flask App] --> | Fetching Old Logs| F[Elastic Search]
+    D[FastAPI App] <--> | Streaming Live Logs/Old Logs| G[User]
+    D[FastAPI App] --> | Fetching Old Logs| F[Elastic Search]
 

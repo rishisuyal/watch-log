@@ -1,4 +1,4 @@
-// POST /search on the Flask backend — {from, to} range query over log_time
+// POST /search on the FastAPI backend — {from, to} range query over log_time
 export async function searchLogs(from, to) {
   const res = await fetch('/api/search', {
     method: 'POST',

@@ -18,7 +18,7 @@ docker compose --env-file .env up --build -d
 ```
 
 then open **http://localhost:3000** (nginx serves the built app and proxies
-`/api/*` → flask-app). Flask itself is on host port **5001** (5000 clashes with
+`/api/*` → fastapi-app). FastAPI itself is on host port **5001** (5000 clashes with
 macOS AirPlay).
 
 ## Run (dev server, hot reload)

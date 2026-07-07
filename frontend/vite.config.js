@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      // Flask (watch-log backend) is on host port 5001 in docker-compose —
+      // FastAPI (watch-log backend) is on host port 5001 in docker-compose —
       // /api/* is stripped before forwarding. Override with BACKEND_URL if needed.
       '/api': {
         target: process.env.BACKEND_URL || 'http://localhost:5001',

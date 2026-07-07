@@ -35,11 +35,11 @@ services:
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
       KAFKA_INTER_BROKER_LISTENER_NAME: INSIDE
 
-  flask-app:
+  fastapi-app:
     build:
       context: .
-      dockerfile: ./dockerflask/Dockerfile
-    container_name: flask-app
+      dockerfile: ./dockerfastapi/Dockerfile
+    container_name: fastapi-app
     ports:
       # 5001 on the host: macOS AirPlay squats on 5000; binds 0.0.0.0 so the
       # LAN mapping via ${HOST_NAME} is no longer needed
@@ -59,7 +59,7 @@ services:
     ports:
       - "3000:80"
     depends_on:
-      - flask-app
+      - fastapi-app
     restart: always
 
   postgres:
