@@ -1,0 +1,44 @@
+<!-- @dsCard group="Log Feed" -->
+<title>Watch-Log — Log rows</title>
+<style>
+  body { background: #0d0d0d; color: #fff; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 24px; }
+  .feed { background: #1a1a19; border: 1px solid rgba(255,255,255,0.10); border-radius: 10px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid #2c2c2a; border-left: 2px solid transparent; }
+  .row:last-child { border-bottom: none; }
+  .row:hover { background: rgba(255,255,255,0.04); }
+  .row.err { border-left-color: #d03b3b; background: rgba(208,59,59,0.05); }
+  .row.warn { border-left-color: #fab219; }
+  .time { flex: none; font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: #898781; font-variant-numeric: tabular-nums; }
+  .src { flex: none; display: inline-flex; align-items: center; gap: 6px; width: 130px; font: 500 12px system-ui, sans-serif; }
+  .src .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .msg { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #e8e7e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg .hl-err { color: #d03b3b; font-weight: 700; }
+  .msg .hl-warn { color: #fab219; font-weight: 700; }
+</style>
+<div class="feed">
+  <div class="row">
+    <span class="time">14:32:07.481</span>
+    <span class="src" style="color:#3987e5"><span class="dot" style="background:#3987e5"></span>nginx-access</span>
+    <span class="msg">GET /api/v1/orders 200 12ms</span>
+  </div>
+  <div class="row">
+    <span class="time">14:32:07.502</span>
+    <span class="src" style="color:#199e70"><span class="dot" style="background:#199e70"></span>payment-service</span>
+    <span class="msg">charge captured order=8841 amount=₹1,299</span>
+  </div>
+  <div class="row warn">
+    <span class="time">14:32:08.110</span>
+    <span class="src" style="color:#c98500"><span class="dot" style="background:#c98500"></span>auth-api</span>
+    <span class="msg"><span class="hl-warn">WARN</span> token about to expire user=priya@…</span>
+  </div>
+  <div class="row err">
+    <span class="time">14:32:08.694</span>
+    <span class="src" style="color:#199e70"><span class="dot" style="background:#199e70"></span>payment-service</span>
+    <span class="msg"><span class="hl-err">ERROR</span> upstream timeout gateway=razorpay after 30s</span>
+  </div>
+  <div class="row">
+    <span class="time">14:32:09.021</span>
+    <span class="src" style="color:#9085e9"><span class="dot" style="background:#9085e9"></span>worker-queue</span>
+    <span class="msg">job dequeued id=f4a2 retries=0</span>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+<!-- @dsCard group="Buttons" -->
+<title>Watch-Log — Buttons</title>
+<style>
+  body { background: #0d0d0d; color: #fff; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+  .set { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .tag { width: 110px; flex: none; font-size: 11px; color: #898781; text-transform: uppercase; letter-spacing: 0.06em; }
+  .btn { font: 600 13px system-ui, sans-serif; height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: #256abf; color: #fff; }
+  .btn-primary:hover { background: #3987e5; }
+  .btn-ghost { background: transparent; color: #c3c2b7; border-color: rgba(255,255,255,0.14); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.06); color: #fff; }
+  .btn-danger { background: transparent; color: #e66767; border-color: rgba(230,103,103,0.35); }
+  .btn-danger:hover { background: rgba(230,103,103,0.10); }
+  .btn-sm { height: 26px; padding: 0 10px; font-size: 12px; }
+  .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+  .chip { height: 26px; padding: 0 10px; border-radius: 999px; font: 500 12px system-ui, sans-serif; background: transparent; color: #c3c2b7; border: 1px solid rgba(255,255,255,0.14); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: rgba(57,135,229,0.15); color: #3987e5; border-color: rgba(57,135,229,0.5); }
+</style>
+<div class="set"><span class="tag">primary</span><button class="btn btn-primary">Search</button><button class="btn btn-primary" disabled>Search</button></div>
+<div class="set"><span class="tag">ghost</span><button class="btn btn-ghost">⏸ Pause</button><button class="btn btn-ghost">▶ Resume</button><button class="btn btn-ghost btn-sm">Export</button></div>
+<div class="set"><span class="tag">danger</span><button class="btn btn-danger">Clear feed</button></div>
+<div class="set"><span class="tag">preset chips</span><button class="chip" aria-pressed="true">Last 15 min</button><button class="chip">Last 1 hr</button><button class="chip">Last 24 hr</button><button class="chip">Last 7 days</button></div>

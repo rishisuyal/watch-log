@@ -1,13 +1,21 @@
-from flask import Flask, Response,request,jsonify
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 from kafka import KafkaConsumer as cons
 from elasticsearch import Elasticsearch
-from flask_cors import CORS
 import json
 import os
 import time
+import uvicorn
 
-app = Flask(__name__)
-CORS(app)
+app = FastAPI(title="Watch-Log API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 def create_elastic_connection():
     try:
@@ -27,15 +35,20 @@ def create_elastic_connection():
         print("error in elastic connection : " + str(e))
 
 
-es_hook = create_elastic_connection() 
+es_hook = create_elastic_connection()
 
 def create_consumer():
     return cons('logs', bootstrap_servers=['kafka:9092'],auto_offset_reset='earliest',
                  enable_auto_commit=True,value_deserializer=lambda m: json.loads(m.decode('utf-8')))
 
-@app.route('/start',methods=['GET'])
+class SearchRange(BaseModel):
+    # "from" is a Python keyword — accept it via alias so the JSON body stays {"from": ..., "to": ...}
+    from_: str = Field(alias="from")
+    to: str
+
+@app.get('/start')
 def start():
-    return Response(consume_messages(),content_type='text/event-stream')
+    return StreamingResponse(consume_messages(), media_type='text/event-stream')
 
 def consume_messages():
     consumer = create_consumer()
@@ -45,25 +58,24 @@ def consume_messages():
         data = {'log_time': msg_data[0],'message': msg_data[1],'log_source' : data['fields']['log_source']}
         yield f"data: {json.dumps(data)}\n\n"
 
-@app.route('/search',methods=['POST'])
-def search():
+@app.post('/search')
+def search(payload: SearchRange):
     try:
-        payload = request.json
         query = {
                 "query": {
                     "range":{
                         "log_time":{
-                            "gte": payload.get('from'),
-                            "lte": payload.get('to')
+                            "gte": payload.from_,
+                            "lte": payload.to
                         }
                     }
                 }
                 }
         data = es_hook.search(index='logs',body=query)
-        return jsonify({"data":[{'log_time':i['_source']['log_time'],'message': i['_source']['message'],'log_source' : i['_source']['log_source']} 
-                                for i in data['hits']['hits']]})
+        return {"data":[{'log_time':i['_source']['log_time'],'message': i['_source']['message'],'log_source' : i['_source']['log_source']}
+                                for i in data['hits']['hits']]}
     except Exception as e:
-        return jsonify({'msg' : str(e)})
+        return {'msg' : str(e)}
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0',debug=True)
+    uvicorn.run(app, host='0.0.0.0', port=5000)
