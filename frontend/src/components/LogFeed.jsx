@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react'
 import LogRow from './LogRow'
 import EmptyState from './EmptyState'
 
-// Scrollable feed that sticks to the bottom while new logs arrive,
-// but stops following the moment the user scrolls up.
-export default function LogFeed({ logs, follow = false, emptyTitle, emptyHint }) {
+// Scrollable feed. With `follow` it sticks to the bottom while new logs arrive
+// (until the user scrolls up). With `onEndReached` it fires when the user
+// scrolls near the end — used for search pagination.
+export default function LogFeed({ logs, follow = false, onEndReached, emptyTitle, emptyHint }) {
   const ref = useRef(null)
   const stickRef = useRef(true)
 
@@ -15,13 +16,15 @@ export default function LogFeed({ logs, follow = false, emptyTitle, emptyHint })
 
   const onScroll = () => {
     const el = ref.current
-    stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+    const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+    stickRef.current = fromBottom < 40
+    if (onEndReached && fromBottom < 200) onEndReached()
   }
 
   return (
     <div
       ref={ref}
-      onScroll={follow ? onScroll : undefined}
+      onScroll={follow || onEndReached ? onScroll : undefined}
       className="bg-surface border border-white/10 rounded-[10px] overflow-y-auto min-h-0 flex-1"
     >
       {logs.length === 0

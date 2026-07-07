@@ -11,6 +11,7 @@ export default defineConfig({
       '/api': {
         target: process.env.BACKEND_URL || 'http://localhost:5001',
         changeOrigin: true,
+        ws: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

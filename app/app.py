@@ -1,9 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from kafka import KafkaConsumer as cons
 from elasticsearch import Elasticsearch
+import asyncio
 import json
 import os
 import time
@@ -16,6 +17,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+PAGE_SIZE = 100
 
 def create_elastic_connection():
     try:
@@ -38,30 +41,40 @@ def create_elastic_connection():
 es_hook = create_elastic_connection()
 
 def create_consumer():
-    return cons('logs', bootstrap_servers=['kafka:9092'],auto_offset_reset='earliest',
+    # 'latest' = live tail: each connection only gets events produced after it opens
+    return cons('logs', bootstrap_servers=['kafka:9092'],auto_offset_reset='latest',
                  enable_auto_commit=True,value_deserializer=lambda m: json.loads(m.decode('utf-8')))
 
 class SearchRange(BaseModel):
     # "from" is a Python keyword — accept it via alias so the JSON body stays {"from": ..., "to": ...}
     from_: str = Field(alias="from")
     to: str
+    # search_after cursor: the `sort` values of the previous page's last hit
+    after: list | None = None
 
 @app.get('/start')
 def start():
+    # legacy SSE endpoint — the frontend now uses /ws
     return StreamingResponse(consume_messages(), media_type='text/event-stream')
 
 def consume_messages():
     consumer = create_consumer()
-    for message in consumer:
-        data = message.value
-        msg_data = data['message'].split(',')
-        data = {'log_time': msg_data[0],'message': msg_data[1],'log_source' : data['fields']['log_source']}
-        yield f"data: {json.dumps(data)}\n\n"
+    try:
+        for message in consumer:
+            data = message.value
+            msg_data = data['message'].split(',')
+            data = {'log_time': msg_data[0],'message': msg_data[1],'log_source' : data['fields']['log_source']}
+            yield f"data: {json.dumps(data)}\n\n"
+    finally:
+        consumer.close()
 
 @app.post('/search')
 def search(payload: SearchRange):
     try:
         query = {
+                "size": PAGE_SIZE,
+                # _doc is the tiebreaker: many logs can share the same log_time second
+                "sort": [{"log_time": "asc"}, {"_doc": "asc"}],
                 "query": {
                     "range":{
                         "log_time":{
@@ -71,11 +84,62 @@ def search(payload: SearchRange):
                     }
                 }
                 }
+        if payload.after:
+            query["search_after"] = payload.after
         data = es_hook.search(index='logs',body=query)
-        return {"data":[{'log_time':i['_source']['log_time'],'message': i['_source']['message'],'log_source' : i['_source']['log_source']}
-                                for i in data['hits']['hits']]}
+        hits = data['hits']['hits']
+        return {
+            "data": [{'log_time': h['_source']['log_time'], 'message': h['_source']['message'], 'log_source': h['_source']['log_source']}
+                     for h in hits],
+            # cursor for the next page; None = no more pages
+            "next": hits[-1]['sort'] if len(hits) == PAGE_SIZE else None
+        }
     except Exception as e:
         return {'msg' : str(e)}
+
+@app.websocket('/ws')
+async def live_logs(ws: WebSocket):
+    await ws.accept()
+    state = {'paused': False, 'closed': False}
+
+    async def control():
+        # FE control frames: 'pause' breaks the consumer loop below, 'resume' restarts it
+        try:
+            while True:
+                text = await ws.receive_text()
+                if text == 'pause':
+                    state['paused'] = True
+                elif text == 'resume':
+                    state['paused'] = False
+        except Exception:
+            state['closed'] = True
+
+    ctrl = asyncio.create_task(control())
+    loop = asyncio.get_event_loop()
+    consumer = None
+    try:
+        while not state['closed']:
+            if state['paused']:
+                if consumer is not None:
+                    c, consumer = consumer, None
+                    await loop.run_in_executor(None, c.close)  # Kafka read truly stops
+                await asyncio.sleep(0.2)
+                continue
+            if consumer is None:
+                consumer = await loop.run_in_executor(None, create_consumer)
+            records = await loop.run_in_executor(None, lambda: consumer.poll(timeout_ms=500))
+            for msgs in records.values():
+                for message in msgs:
+                    data = message.value
+                    parts = data['message'].split(',')
+                    await ws.send_json({'log_time': parts[0], 'message': parts[1],
+                                        'log_source': data['fields']['log_source']})
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        ctrl.cancel()
+        if consumer is not None:
+            consumer.close()
 
 if __name__ == '__main__':
     uvicorn.run(app, host='0.0.0.0', port=5000)
