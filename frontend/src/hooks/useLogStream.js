@@ -14,6 +14,8 @@ export function useLogStream() {
   const [logsPerMin, setLogsPerMin] = useState(0)
   const wsRef = useRef(null)
   const pausedRef = useRef(false)
+  const markerRef = useRef(null)
+  const filterRef = useRef(null)
   const timesRef = useRef([])
   const idRef = useRef(0)
   const retryRef = useRef(null)
@@ -28,6 +30,8 @@ export function useLogStream() {
     const ws = new WebSocket(`${proto}://${window.location.host}/api/ws`)
     wsRef.current = ws
     ws.onopen = () => {
+      // server keeps filter state per-connection — resend it after (re)connect
+      if (filterRef.current) ws.send(JSON.stringify({ filter: filterRef.current }))
       if (pausedRef.current) {
         ws.send('pause')
         setStatus('paused')
@@ -75,11 +79,19 @@ export function useLogStream() {
     pausedRef.current = true
     // realtime pause: server breaks its Kafka consumer loop, socket stays open
     if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send('pause')
+    // drop a separator row in the feed so the pause point stays visible
+    const marker = { id: idRef.current++, marker: true, text: `paused at ${new Date().toLocaleTimeString()}` }
+    markerRef.current = marker.id
+    setLogs((prev) => [...prev, marker].slice(-BUFFER_CAP))
     setStatus('paused')
   }, [])
 
   const resume = useCallback(() => {
     pausedRef.current = false
+    // stamp the resume time onto the same separator (events in between were skipped)
+    setLogs((prev) => prev.map((l) => l.id === markerRef.current
+      ? { ...l, text: `${l.text} → resumed at ${new Date().toLocaleTimeString()} · events in between skipped` }
+      : l))
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send('resume')
       setStatus('live')
@@ -90,5 +102,13 @@ export function useLogStream() {
 
   const clear = useCallback(() => setLogs([]), [])
 
-  return { logs, status, totalSeen, errorsSeen, logsPerMin, pause, resume, clear }
+  // server-side source filter: null = all services
+  const setFilter = useCallback((sources) => {
+    filterRef.current = sources
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ filter: sources }))
+    }
+  }, [])
+
+  return { logs, status, totalSeen, errorsSeen, logsPerMin, pause, resume, clear, setFilter }
 }

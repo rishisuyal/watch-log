@@ -1,5 +1,8 @@
 FROM python:3.10-slim-buster
 
+# print() sidha docker logs mein aaye, buffer mein na atke
+ENV PYTHONUNBUFFERED=1
+
 
 
 COPY ./app /usr/app/

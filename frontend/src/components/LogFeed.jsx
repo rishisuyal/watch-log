@@ -29,7 +29,15 @@ export default function LogFeed({ logs, follow = false, onEndReached, emptyTitle
     >
       {logs.length === 0
         ? <EmptyState title={emptyTitle} hint={emptyHint} />
-        : logs.map((log) => <LogRow key={log.id ?? `${log.log_time}-${log.message}`} log={log} />)}
+        : logs.map((log) => log.marker
+          ? (
+            <div key={log.id} className="flex items-center gap-3 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-status-warn/90">
+              <span className="flex-1 border-t border-dashed border-status-warn/30" />
+              ⏸ {log.text}
+              <span className="flex-1 border-t border-dashed border-status-warn/30" />
+            </div>
+          )
+          : <LogRow key={log.id ?? `${log.log_time}-${log.message}`} log={log} />)}
     </div>
   )
 }

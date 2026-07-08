@@ -10,6 +10,13 @@ filebeat.inputs:
       - /Users/user/personal/watch-log/testlogs/app.log
     fields:
       log_source: app-local
+  - type: filestream
+    id: billing-test
+    enabled: true
+    paths:
+      - /Users/user/personal/watch-log/testlogs/app2.log
+    fields:
+      log_source: billing-service
 
 output.kafka:
   # local machine ka LAN IP — kafka isi address pe OUTSIDE listener advertise karta hai

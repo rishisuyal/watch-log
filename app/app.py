@@ -40,10 +40,19 @@ def create_elastic_connection():
 
 es_hook = create_elastic_connection()
 
-def create_consumer():
-    # 'latest' = live tail: each connection only gets events produced after it opens
-    return cons('logs', bootstrap_servers=['kafka:9092'],auto_offset_reset='latest',
-                 enable_auto_commit=True,value_deserializer=lambda m: json.loads(m.decode('utf-8')))
+def create_consumer(retries=15):
+    # 'latest' = live tail: each connection only gets events produced after it opens.
+    # api_version is pinned: kafka-python's auto version-probe has a 2s timeout that
+    # flakes (NoBrokersAvailable) when the broker is busy, e.g. right after a restart.
+    for attempt in range(retries):
+        try:
+            return cons('logs', bootstrap_servers=['kafka:9092'],auto_offset_reset='latest',
+                         enable_auto_commit=True,api_version=(2, 0, 2),
+                         value_deserializer=lambda m: json.loads(m.decode('utf-8')))
+        except Exception as e:
+            print(f"kafka connect failed (attempt {attempt + 1}/{retries}): {e}")
+            time.sleep(2)
+    raise RuntimeError("kafka unreachable after retries")
 
 class SearchRange(BaseModel):
     # "from" is a Python keyword — accept it via alias so the JSON body stays {"from": ..., "to": ...}
@@ -51,6 +60,8 @@ class SearchRange(BaseModel):
     to: str
     # search_after cursor: the `sort` values of the previous page's last hit
     after: list | None = None
+    # service filter: only these log_source values; None/empty = all services
+    sources: list[str] | None = None
 
 @app.get('/start')
 def start():
@@ -68,21 +79,40 @@ def consume_messages():
     finally:
         consumer.close()
 
+@app.get('/sources')
+def sources():
+    # distinct services from ES (terms aggregation on the keyword field) — the
+    # dashboard's source list must not depend on what's in the live buffer,
+    # otherwise quiet services disappear
+    try:
+        res = es_hook.search(index='logs', body={
+            "size": 0,
+            "aggs": {"sources": {"terms": {"field": "log_source.keyword", "size": 100}}}
+        })
+        buckets = res['aggregations']['sources']['buckets']
+        return {"sources": [{"name": b['key'], "count": b['doc_count']} for b in buckets]}
+    except Exception as e:
+        return {'msg': str(e)}
+
 @app.post('/search')
 def search(payload: SearchRange):
     try:
+        filters = [{
+            "range": {
+                "log_time": {
+                    "gte": payload.from_,
+                    "lte": payload.to
+                }
+            }
+        }]
+        if payload.sources:
+            # bool+terms = "log_source in [...]" — .keyword so ES matches whole values
+            filters.append({"terms": {"log_source.keyword": payload.sources}})
         query = {
                 "size": PAGE_SIZE,
                 # _doc is the tiebreaker: many logs can share the same log_time second
                 "sort": [{"log_time": "asc"}, {"_doc": "asc"}],
-                "query": {
-                    "range":{
-                        "log_time":{
-                            "gte": payload.from_,
-                            "lte": payload.to
-                        }
-                    }
-                }
+                "query": {"bool": {"filter": filters}}
                 }
         if payload.after:
             query["search_after"] = payload.after
@@ -100,17 +130,29 @@ def search(payload: SearchRange):
 @app.websocket('/ws')
 async def live_logs(ws: WebSocket):
     await ws.accept()
-    state = {'paused': False, 'closed': False}
+    # filter: None = all services; a set = only those log_source values are sent
+    state = {'paused': False, 'closed': False, 'filter': None}
 
     async def control():
-        # FE control frames: 'pause' breaks the consumer loop below, 'resume' restarts it
+        # FE control frames: 'pause'/'resume' text frames, and a JSON frame
+        # {"filter": ["svc-a", ...] | null} for server-side source filtering
         try:
             while True:
                 text = await ws.receive_text()
                 if text == 'pause':
                     state['paused'] = True
+                    print("ws: pause received -> will close kafka consumer")
                 elif text == 'resume':
                     state['paused'] = False
+                    print("ws: resume received -> will re-attach kafka consumer")
+                elif text.startswith('{'):
+                    try:
+                        frame = json.loads(text)
+                    except ValueError:
+                        continue
+                    if 'filter' in frame:
+                        state['filter'] = set(frame['filter']) if frame['filter'] else None
+                        print(f"ws: source filter -> {sorted(state['filter']) if state['filter'] else 'ALL'}")
         except Exception:
             state['closed'] = True
 
@@ -123,19 +165,27 @@ async def live_logs(ws: WebSocket):
                 if consumer is not None:
                     c, consumer = consumer, None
                     await loop.run_in_executor(None, c.close)  # Kafka read truly stops
+                    print("ws: kafka consumer CLOSED (paused)")
                 await asyncio.sleep(0.2)
                 continue
             if consumer is None:
                 consumer = await loop.run_in_executor(None, create_consumer)
+                print("ws: kafka consumer ATTACHED (live tail from latest)")
             records = await loop.run_in_executor(None, lambda: consumer.poll(timeout_ms=500))
             for msgs in records.values():
                 for message in msgs:
                     data = message.value
+                    source = data['fields']['log_source']
+                    if state['filter'] is not None and source not in state['filter']:
+                        continue  # server-side filter: unselected services never leave the server
                     parts = data['message'].split(',')
                     await ws.send_json({'log_time': parts[0], 'message': parts[1],
-                                        'log_source': data['fields']['log_source']})
+                                        'log_source': source})
     except (WebSocketDisconnect, RuntimeError):
         pass
+    except Exception as e:
+        # log it — a silent close here looks like "live tab is broken" on the FE
+        print(f"ws stream error: {type(e).__name__}: {e}")
     finally:
         ctrl.cancel()
         if consumer is not None:

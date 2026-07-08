@@ -84,7 +84,7 @@ services:
     command: bash -c "
       airflow db migrate;
       airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com || true;
-      airflow connections add 'kafka_default' --conn-uri 'kafka:///?bootstrap.servers=kafka:9092&group.id=${GROUP_ID}&security.protocol=PLAINTEXT&auto.offset.reset=latest';
+      airflow connections add 'kafka_default' --conn-uri 'kafka:///?bootstrap.servers=kafka:9092&group.id=${GROUP_ID}&security.protocol=PLAINTEXT&auto.offset.reset=earliest&enable.auto.commit=false';
       airflow webserver"
     ports:
       - "8080:8080"

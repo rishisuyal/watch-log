@@ -8,6 +8,10 @@
 #
 # Log line ka format hona chahiye:  YYYY-MM-DD HH:MM:SS,message text
 # (backend pehle comma pe split karta hai: timestamp,message)
+#
+# NOTE (Filebeat 8/9): nayi file tab tak ingest NAHI hoti jab tak woh 1024 bytes
+# ki na ho jaye (fingerprint identity). Chhoti/nayi log files ke liye yeh
+# normal hai — file badhte hi events aane lagte hai.
 
 filebeat.inputs:
   - type: filestream        # Filebeat 7.14+ / 8.x / 9.x (purana `log` input 9.x mein removed)
