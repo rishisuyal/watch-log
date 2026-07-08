@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Watch-Log: dark tile, teen log-lines, live dot -->
+  <rect width="32" height="32" rx="7" fill="#1a1a19"/>
+  <rect x="6" y="8" width="13" height="3" rx="1.5" fill="#3987e5"/>
+  <rect x="6" y="14.5" width="20" height="3" rx="1.5" fill="#199e70"/>
+  <rect x="6" y="21" width="10" height="3" rx="1.5" fill="#c3c2b7"/>
+  <circle cx="24" cy="9.5" r="3.2" fill="#0ca30c"/>
+</svg>
