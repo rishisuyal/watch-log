@@ -53,7 +53,7 @@ export default function LiveView({ stream }) {
         follow
         emptyTitle={status === 'disconnected' ? 'Stream disconnected' : 'Waiting for logs…'}
         emptyHint={status === 'disconnected'
-          ? 'Backend se connection nahi bana — check that the FastAPI app is up on :5001.'
+          ? 'Could not connect to the backend — check that the FastAPI app is up on :5001.'
           : 'Filebeat → Kafka (live logs)'}
       />
     </div>
