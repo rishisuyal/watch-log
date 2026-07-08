@@ -102,7 +102,7 @@ export default function SearchView() {
         onEndReached={cursor ? loadMore : undefined}
         emptyTitle={results === null ? 'Search historical logs' : 'No logs in this range'}
         emptyHint={results === null
-          ? 'Time range chuno (ya preset chip dabao) aur Search karo — Elasticsearch se purane logs milenge.'
+          ? 'Pick a time range (or a preset chip) and hit Search to fetch historical logs from Elasticsearch.'
           : 'Try a wider time range or more services.'}
       />
     </div>
