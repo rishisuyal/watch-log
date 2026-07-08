@@ -1,5 +1,5 @@
 # Watch-Log
-Watch Log is a comprehensive log management system designed to facilitate seamless log streaming, processing, and visualization. Built with a microservices architecture, it leverages Docker, Kafka, FastAPI, and Elasticsearch to deliver a robust solution for monitoring and managing application logs.
+Watch Log is a comprehensive log management system designed to facilitate seamless log streaming, processing, and visualization. Built with a microservices architecture, it leverages Docker, Kafka, FastAPI, and Elasticsearch (this branch runs a lean, Airflow-free pipeline) to deliver a robust solution for monitoring and managing application logs.
 
 ## Features
 * **Real-time Log Streaming:** Stream logs from various sources using Filebeat and Kafka.
@@ -39,7 +39,6 @@ docker compose --env-file .env up --build -d
 |---|---|
 | Dashboard (React frontend) | http://localhost:3000 |
 | API (FastAPI) + docs | http://localhost:5001 · http://localhost:5001/docs |
-| Airflow UI | http://localhost:8080 (admin / admin) |
 | Elasticsearch | http://localhost:9400 |
 
 ## Streaming logs from a remote machine (Filebeat)
@@ -109,8 +108,8 @@ sudo systemctl enable --now filebeat   # start as a service (Linux)
 # ya foreground mein debug ke liye: sudo filebeat -e
 ```
 
-Naye events dashboard ke **Live** tab mein turant dikhenge; Airflow DAG unhe
-Elasticsearch mein save karta hai, toh **Search** tab mein bhi mil jayenge.
+Naye events dashboard ke **Live** tab mein turant dikhenge; consumer service unhe
+Elasticsearch mein save karti hai, toh **Search** tab mein bhi mil jayenge.
 
 ### Happy Logging!
 
@@ -138,8 +137,8 @@ graph TD;
     subgraph FastAPI App
        D[FastAPI App] 
     end
-    C[Kafka Producer] <--> | Consuming Logs | E[Airflow]
-    E[Airflow] --> | Saving Logs | F[Elastic Search]
+    C[Kafka Producer] <--> | Consuming Logs | E[Consumer Service]
+    E[Consumer Service] --> | Bulk Indexing + Cleanup | F[Elastic Search]
     end
     D[FastAPI App] <--> | Streaming Live Logs/Old Logs| G[User]
     D[FastAPI App] --> | Fetching Old Logs| F[Elastic Search]

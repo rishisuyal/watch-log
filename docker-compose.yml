@@ -10,7 +10,6 @@ services:
     volumes:
       - ./esdata:/usr/share/elasticsearch/data
 
-
   zookeeper:
     image: wurstmeister/zookeeper
     container_name: zookeeper
@@ -52,6 +51,22 @@ services:
       ELASTIC_CONN: "http://elastic:9200"
     restart: always
 
+  consumer:
+    # Kafka -> Elasticsearch indexer + auto-cleanup (replaces the Airflow pipeline)
+    build:
+      context: .
+      dockerfile: ./consumer/Dockerfile
+    container_name: kafka-es-consumer
+    depends_on:
+      - kafka
+      - elastic
+    environment:
+      KAFKA_BOOTSTRAP: "kafka:9092"
+      ELASTIC_CONN: "http://elastic:9200"
+      GROUP_ID: "${GROUP_ID}"
+      MAX_DOCS: "5000"
+    restart: always
+
   frontend:
     build:
       context: ./frontend
@@ -62,73 +77,6 @@ services:
       - fastapi-app
     restart: always
 
-  postgres:
-    image: postgres
-    environment:
-      POSTGRES_USER: airflow
-      POSTGRES_PASSWORD: airflow
-      POSTGRES_DB: airflow
-    ports:
-      - "5432:5432"
-
-  webserver:
-    build:
-      context: .
-      dockerfile: Dockerfile  # Adjust Dockerfile path if needed
-    env_file:
-      - airflow.env
-    volumes:
-      - ./jobs:/opt/airflow/jobs
-      - ./dags:/opt/airflow/dags
-      - ./logs:/opt/airflow/logs
-    command: bash -c "
-      airflow db migrate;
-      airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com || true;
-      airflow connections add 'kafka_default' --conn-uri 'kafka:///?bootstrap.servers=kafka:9092&group.id=${GROUP_ID}&security.protocol=PLAINTEXT&auto.offset.reset=earliest&enable.auto.commit=false';
-      airflow webserver"
-    ports:
-      - "8080:8080"
-    depends_on:
-      - postgres
-      - kafka
-
-  scheduler:
-    build:
-      context: .
-      dockerfile: Dockerfile  # Adjust Dockerfile path if needed
-    env_file:
-      - airflow.env
-    volumes:
-      - ./jobs:/opt/airflow/jobs
-      - ./dags:/opt/airflow/dags
-      - ./logs:/opt/airflow/logs
-    command: bash -c "
-      airflow db migrate;
-      airflow scheduler"
-    depends_on:
-      - kafka
-      - postgres
-      - webserver
-
-  triggerer:
-    build:
-      context: .
-      dockerfile: Dockerfile  # Adjust Dockerfile path if needed
-    env_file:
-      - airflow.env
-    volumes:
-      - ./jobs:/opt/airflow/jobs
-      - ./dags:/opt/airflow/dags
-      - ./logs:/opt/airflow/logs
-    command: bash -c "
-      airflow db migrate;
-      airflow triggerer"
-    depends_on:
-      - kafka
-      - scheduler
-      - elastic
-      - postgres
-      - webserver
 volumes:
   esdata:
     driver: local
