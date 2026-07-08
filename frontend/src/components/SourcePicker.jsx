@@ -1,17 +1,14 @@
 import { useState } from 'react'
 import { sourceColor } from '../lib/logs'
 
-// The "Sources" stat card, now interactive: click to open a checklist of all
-// services (from /api/sources) and pick which ones to view. selected === null
-// means "all services".
+// The "Sources" stat card as a radio picker: view ALL services or exactly ONE.
+// selected === null means "all"; otherwise it's a single service name.
 export default function SourcePicker({ sources, selected, onChange }) {
   const [open, setOpen] = useState(false)
-  const all = selected === null
 
-  const toggle = (name) => {
-    const next = new Set(all ? sources.map((s) => s.name) : selected)
-    next.has(name) ? next.delete(name) : next.add(name)
-    onChange(next.size === sources.length ? null : next)
+  const pick = (value) => {
+    onChange(value)
+    setOpen(false)
   }
 
   return (
@@ -24,11 +21,11 @@ export default function SourcePicker({ sources, selected, onChange }) {
         <div className="text-xs font-semibold text-ink-3 uppercase tracking-[0.06em] mb-1.5 flex items-center justify-between">
           Sources <span className="normal-case tracking-normal">{open ? '▲' : '▼'}</span>
         </div>
-        <div className="text-[28px] font-semibold leading-[1.1] tracking-tight">
-          {all ? sources.length : `${selected.size}/${sources.length}`}
+        <div className="text-[28px] font-semibold leading-[1.1] tracking-tight truncate">
+          {selected ?? 'All'}
         </div>
         <div className="text-xs text-ink-3 mt-1 truncate">
-          {all ? 'all services' : [...selected].slice(0, 3).join(', ') || 'none selected'}
+          {selected ? 'single service' : `${sources.length} services`}
         </div>
       </button>
 
@@ -38,9 +35,10 @@ export default function SourcePicker({ sources, selected, onChange }) {
           <div className="absolute z-20 mt-2 w-64 max-h-72 overflow-y-auto bg-surface border border-white/15 rounded-[10px] shadow-xl p-1.5">
             <label className="flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-white/5 cursor-pointer text-[13px] font-semibold">
               <input
-                type="checkbox"
-                checked={all}
-                onChange={() => onChange(null)}
+                type="radio"
+                name="source-pick"
+                checked={selected === null}
+                onChange={() => pick(null)}
                 className="accent-accent-hover"
               />
               All sources
@@ -48,10 +46,10 @@ export default function SourcePicker({ sources, selected, onChange }) {
             <div className="border-t border-hairline my-1" />
             {sources.map((s) => {
               const c = sourceColor(s.name)
-              const checked = all || selected.has(s.name)
               return (
                 <label key={s.name} className="flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-white/5 cursor-pointer text-[13px]">
-                  <input type="checkbox" checked={checked} onChange={() => toggle(s.name)} className="accent-accent-hover" />
+                  <input type="radio" name="source-pick" checked={selected === s.name}
+                    onChange={() => pick(s.name)} className="accent-accent-hover" />
                   <span className="size-2 rounded-full shrink-0" style={{ background: c }} />
                   <span className="flex-1 truncate">{s.name}</span>
                   <span className="text-xs text-ink-3">{s.count.toLocaleString()}</span>

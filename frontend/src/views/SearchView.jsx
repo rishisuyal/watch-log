@@ -12,14 +12,14 @@ export default function SearchView() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState(null)
   const [sources, setSources] = useState([])
-  const [picked, setPicked] = useState(() => new Set()) // empty = all services
+  const [picked, setPicked] = useState(null) // null = all; otherwise a single service name
   const busyRef = useRef(false)
 
   useEffect(() => {
     fetchSources().then(setSources).catch(() => {})
   }, [])
 
-  const pickedList = () => (picked.size ? [...picked] : null)
+  const pickedList = () => (picked ? [picked] : null)
 
   const runSearch = async (from, to, sel = pickedList()) => {
     setLoading(true)
@@ -38,13 +38,12 @@ export default function SearchView() {
     }
   }
 
-  // toggling a service re-runs the search: the old search_after cursor belongs
-  // to the previous filter, so results and cursor must reset together
+  // all-or-one: picking a service selects only it; picking it again = back to all.
+  // Re-runs the search because the old search_after cursor belongs to the old filter.
   const toggleSource = (name) => {
-    const next = new Set(picked)
-    next.has(name) ? next.delete(name) : next.add(name)
+    const next = picked === name ? null : name
     setPicked(next)
-    if (range) runSearch(range.from, range.to, next.size ? [...next] : null)
+    if (range) runSearch(range.from, range.to, next ? [next] : null)
   }
 
   // called by LogFeed when the user scrolls near the end
@@ -73,11 +72,11 @@ export default function SearchView() {
           <span className="text-xs font-semibold text-ink-3 uppercase tracking-[0.06em]">Services</span>
           {sources.map((s) => (
             <SourceBadge key={s.name} source={s.name}
-              active={picked.size === 0 || picked.has(s.name)}
+              active={picked === null || picked === s.name}
               onToggle={() => toggleSource(s.name)} />
           ))}
-          {picked.size > 0 && (
-            <button onClick={() => { setPicked(new Set()); if (range) runSearch(range.from, range.to, null) }}
+          {picked !== null && (
+            <button onClick={() => toggleSource(picked)}
               className="text-xs text-accent-hover hover:underline cursor-pointer">
               all
             </button>

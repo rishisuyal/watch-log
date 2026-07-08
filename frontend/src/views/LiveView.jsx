@@ -8,7 +8,7 @@ import StatTile from '../components/StatTile'
 export default function LiveView({ stream }) {
   const { logs, status, totalSeen, errorsSeen, logsPerMin, pause, resume, clear, setFilter } = stream
   const [sources, setSources] = useState([])
-  const [selected, setSelected] = useState(null) // null = all services
+  const [selected, setSelected] = useState(null) // null = all; otherwise a single service name
 
   // source list comes from ES via /api/sources (not from the buffer), refreshed
   // every 30s so newly onboarded services appear on their own
@@ -20,10 +20,10 @@ export default function LiveView({ stream }) {
     return () => { alive = false; clearInterval(t) }
   }, [])
 
-  const onSelect = (next) => {
-    setSelected(next)
+  const onSelect = (name) => {
+    setSelected(name)
     // server-side: unselected services are dropped inside the WS loop
-    setFilter(next ? [...next] : null)
+    setFilter(name ? [name] : null)
   }
 
   return (
@@ -39,7 +39,7 @@ export default function LiveView({ stream }) {
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-xs font-semibold text-ink-3 uppercase tracking-[0.06em]">Live feed</span>
         {selected && (
-          <span className="text-xs text-ink-3">— showing {[...selected].join(', ') || 'nothing'}</span>
+          <span className="text-xs text-ink-3">— showing only {selected}</span>
         )}
         <span className="flex-1" />
         {status === 'paused'
