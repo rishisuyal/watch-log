@@ -76,6 +76,8 @@ services:
     ports:
       - "3000:80"
     depends_on:
+      - kafka
+      - consumer
       - fastapi-app
     restart: always
 
